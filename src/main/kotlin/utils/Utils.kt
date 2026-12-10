@@ -5,6 +5,7 @@ import java.math.BigInteger
 import java.security.MessageDigest
 import java.util.stream.IntStream
 import java.util.stream.LongStream
+import kotlin.math.sqrt
 
 /**
  * Converts string to md5 hash.
@@ -107,6 +108,12 @@ data class Coordinates(val x: Int, val y: Int) {
     fun west(): Coordinates = Coordinates(x - 1, y)
     fun east(): Coordinates = Coordinates(x + 1, y)
     fun neighbors(): List<Coordinates> = listOf(north(), south(), west(), east())
+    fun neighborsWithDirection(): Map<Direction, Coordinates> = mapOf(
+        Direction.NORTH to north(),
+        Direction.SOUTH to south(),
+        Direction.WEST to west(),
+        Direction.EAST to east()
+    )
     fun up(): Coordinates = north()
     fun down(): Coordinates = south()
     fun left(): Coordinates = west()
@@ -118,6 +125,12 @@ data class Coordinates(val x: Int, val y: Int) {
         Direction.EAST -> east()
     }
 
+    fun distanceTo(point: Coordinates): Double {
+        val dx = point.x - this.x
+        val dy = point.y - this.y
+        return sqrt(dx.toDouble() * dx + dy * dy)
+    }
+
     operator fun plus(coordinates: Coordinates): Coordinates {
         return Coordinates(x + coordinates.x, y + coordinates.y)
     }
@@ -125,6 +138,9 @@ data class Coordinates(val x: Int, val y: Int) {
     operator fun minus(coordinates: Coordinates): Coordinates {
         return Coordinates(x - coordinates.x, y - coordinates.y)
     }
+
+    operator fun div(coordinates: Coordinates): Coordinates = Coordinates(x / coordinates.x, y / coordinates.y)
+    operator fun times(coordinates: Coordinates): Coordinates = Coordinates(x * coordinates.x, y * coordinates.y)
 }
 
 /**
