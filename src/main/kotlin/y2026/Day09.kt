@@ -56,7 +56,7 @@ enum class Trace(val char: Char, val printTime: Int, val directions: Set<Directi
 object Day09 {
     private fun deduceMissingPieces(sourceMap: Board, size: Int, showMap: Boolean): Board {
         val map = sourceMap.toMutableMap()
-        if (showMap) showOnMap(size, map)
+//        if (showMap) showOnMap(size, map)
 
         val newlyModified = mutableSetOf<Coordinates>()
         do {
@@ -138,24 +138,20 @@ object Day09 {
     }
 
     fun completeBoard(board: Board, size: Int, showMap: Boolean): Board? {
-        if (isComplete(board)) {
-            if (!isValid(board, size)) {
-                println("Board is invalid")
-//                showOnMap(size, board)
-                return null
-            }
-
+        if (!isValid(board, size)) {
+            println("Board is invalid")
+//            showOnMap(size, board)
+            return null
+        } else if (isComplete(board)) {
             return board
         }
 
         val newBoard = deduceMissingPieces(board, size, showMap)
-        if (isComplete(newBoard)) {
-            if (!isValid(newBoard, size)) {
-                println("Board is invalid")
-//                showOnMap(size, newBoard)
-                return null
-            }
-
+        if (!isValid(newBoard, size)) {
+            println("Board is invalid")
+//            showOnMap(size, board)
+            return null
+        } else if (isComplete(newBoard)) {
             return newBoard
         }
 
@@ -179,30 +175,40 @@ object Day09 {
     private fun isValid(board: Board, size: Int): Boolean {
 //        colorPrint("\n=========================\nStarting validation...\n=========================\n", EscapeSequence.Color.GreenBright)
 
-        val traceCoordinates = board.filter { (_, tile) -> tile is Trace }.keys
-
-        val startingPoint = board.filter { (_, tile) -> tile is Trace }.keys.first()
         val visited = mutableSetOf<Coordinates>()
-        var visitor = startingPoint
+        val traceCoordinates = board.filter { (_, tile) -> tile is Trace }.keys
+        var isIncomplete = false
         do {
-            val nextCoordinates = visitor.neighborsWithDirection()
-                .filter { (_, coordinates) -> !visited.contains(coordinates) && coordinates.x in 0 until size && coordinates.y in 0 until size }
-                .filter { (direction, coordinates) ->
-                    board[coordinates]!! is Trace && board[coordinates]!!.connects(
-                        direction.opposite()
-                    )
+            val startingPoint = traceCoordinates.first { it !in visited }
+            var visitor = startingPoint
+            do {
+                visited.add(visitor)
+
+                val currentTrace = board[visitor]!!
+                val possibleNextCoordinates = visitor.neighborsWithDirection()
+                    .filter { (_, coordinates) -> coordinates.x in 0 until size && coordinates.y in 0 until size }
+                    .filter { (direction, _) -> currentTrace.connects(direction) }
+
+                val connectedTraces = possibleNextCoordinates.filter { (direction, coordinates) ->
+                    val tile = board[coordinates]!!
+                    tile is Trace && tile.connects(direction.opposite())
+                }.values.toSet()
+
+                if (visited.containsAll(connectedTraces)) {
+                    // We are looping, check for full loop
+//                    showOnMap(size, board, visited - visitor)
+                    return isIncomplete || possibleNextCoordinates.size > connectedTraces.size || visited.size >= traceCoordinates.size
+                } else if (possibleNextCoordinates.size > connectedTraces.size) {
+                    // The path is not a loop, check for another
+                    isIncomplete = true
+                    break
                 }
-                .values
-                .firstOrNull()
 
-            visited.add(visitor)
+                visitor = connectedTraces.first { it !in visited }
+            } while (true)
+        } while (visited.size < traceCoordinates.size)
 
-            if (nextCoordinates == null) {
-                return visited.containsAll(traceCoordinates)
-            }
-
-            visitor = nextCoordinates
-        } while (true)
+        return true
     }
 
     private fun repairOneRandom(map: Board, size: Int): List<Board> {
@@ -252,8 +258,12 @@ object Day09 {
     fun part2(input: List<String>, showMap: Boolean = false): Long {
         val board = parseMap(input)
 
+        if (showMap) showOnMap(input.size, board)
+
         val completedBoard = completeBoard(board, input.size, showMap)
             ?: throw IllegalArgumentException("The circuit can't be completed")
+
+        showOnMap(input.size, completedBoard)
 
         return completedBoard
             .map { (coordinate, tile) -> tile.printTimeAt(coordinate).toLong() }
@@ -266,10 +276,10 @@ fun main() {
     val testInput = readInput(2026, "Day09_test")
     compare(Day09.part1(testInput, showMap = false), 290521L)
     print("\n======================PART 2========================\n")
-    compare(Day09.part2(testInput, showMap = true), 662985L)
+    compare(Day09.part2(testInput, showMap = false), 662985L)
 
     // apply on real input
     val input = readInput(2026, "Day09")
     println("Part 1: ${Day09.part1(input)}")
-    println("Part 2: ${Day09.part2(input)}")
+    println("Part 2: ${Day09.part2(input, showMap = false)}")
 }
