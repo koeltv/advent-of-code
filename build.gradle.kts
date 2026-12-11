@@ -3,6 +3,7 @@ import java.time.LocalDate
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.jmh)
+    application
 }
 
 group = "com.koeltv"
@@ -34,7 +35,7 @@ tasks.jmhJar {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 val templatePaths = listOf(
