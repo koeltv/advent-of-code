@@ -2,8 +2,8 @@ package y2025
 
 import readInput
 import utils.compare
+import utils.overlaps
 import utils.splitOn
-import y2023.overlaps
 import kotlin.math.max
 import kotlin.math.min
 
